@@ -1,13 +1,7 @@
 const FREE_MODELS = Object.freeze([
   "z-ai/glm-4.6v-flash-free",
   "dots-studio/dots3-note-prev",
-  "meta/muse-ember-1.1",
-  "inclusionai/lingsante-3.1-air-vl",
-  "sapiens-ai/agnes-2.5-flash",
-  "z-ai/glm-4.7-flash-free",
 ]);
-/** Modèles sans lecture d'image. */
-const TEXT_ONLY_MODELS = Object.freeze(["z-ai/glm-4.7-flash-free"]);
 const FREE_MODEL = FREE_MODELS[0];
 
 function integerFromEnv(value, fallback, min, max) {
@@ -56,4 +50,4 @@ export function getConfig(env = process.env) {
   };
 }
 
-export { FREE_MODEL, FREE_MODELS, TEXT_ONLY_MODELS };
+export { FREE_MODEL, FREE_MODELS };

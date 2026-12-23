@@ -1,4 +1,4 @@
-import { getConfig, FREE_MODEL, FREE_MODELS, TEXT_ONLY_MODELS } from "./config.js";
+import { getConfig, FREE_MODEL, FREE_MODELS } from "./config.js";
 import { asHttpError, HttpError } from "./errors.js";
 import {
   applyCors,
@@ -9,7 +9,6 @@ import {
   setCommonHeaders,
 } from "./http.js";
 import { downloadImageAsDataUrl, parseImageDataUrl } from "./image.js";
-import { assertStillFree } from "./pricing.js";
 import { requireApiToken, validateUid } from "./security.js";
 import { ConversationStore, ensureConversationStore } from "./store.js";
 import { buildBillingReport, buildUsageReport } from "./token-usage.js";
@@ -75,14 +74,10 @@ function enforceRateLimit(req, limit) {
 const MODEL_ALIASES = new Map([
   ["free", FREE_MODEL],
   ["zenmux-free", FREE_MODEL],
-  ["glm-4.6v-flash-free", "z-ai/glm-4.6v-flash-free"],
-  ["glm-4.6v-free", "z-ai/glm-4.6v-flash-free"],
+  ["glm-4.6v-flash-free", FREE_MODEL],
+  ["glm-4.6v-free", FREE_MODEL],
   ["dots3-note-prev", "dots-studio/dots3-note-prev"],
   ["dots3", "dots-studio/dots3-note-prev"],
-  ["muse", "meta/muse-ember-1.1"],
-  ["lingsante", "inclusionai/lingsante-3.1-air-vl"],
-  ["agnes", "sapiens-ai/agnes-2.5-flash"],
-  ["glm-4.7-flash-free", "z-ai/glm-4.7-flash-free"],
 ]);
 
 function validateRequestedModel(value) {
@@ -114,7 +109,7 @@ function publicMetadata(config) {
     models: config.models.map((model) => ({
       id: model,
       pricing: "free",
-      capabilities: TEXT_ONLY_MODELS.includes(model) ? ["text"] : ["text", "vision"],
+      capabilities: ["text", "vision"],
     })),
     pricing: {
       catalog: "free",
@@ -247,10 +242,6 @@ export function createHandler(dependencies = {}) {
       const model = validateRequestedModel(valueFrom(input, "model"));
       enforceRateLimit(req, config.rateLimitPerMinute);
       const rawImages = imageValuesFrom(input);
-      if (rawImages.length && TEXT_ONLY_MODELS.includes(model)) {
-        throw new HttpError(400, "model_without_vision", "Ce modèle ne lit pas les images.");
-      }
-      if (!dependencies.zenmux) await assertStillFree(model, config, dependencies.fetch);
       const images = await prepareImages(rawImages, config, dependencies);
       const history = await store.get(uid);
       const messages = [...history.messages, { role: "user", content: prompt }];
