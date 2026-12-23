@@ -3,6 +3,10 @@ const FREE_MODELS = Object.freeze([
   "dots-studio/dots3-note-prev",
 ]);
 const FREE_MODEL = FREE_MODELS[0];
+/** Modèle de secours quand un modèle gratuit est saturé chez ZenMux. */
+const FALLBACK_MODELS = Object.freeze({
+  "z-ai/glm-4.6v-flash-free": "dots-studio/dots3-note-prev",
+});
 
 function integerFromEnv(value, fallback, min, max) {
   if (value === undefined || value === "") return fallback;
@@ -50,4 +54,4 @@ export function getConfig(env = process.env) {
   };
 }
 
-export { FREE_MODEL, FREE_MODELS };
+export { FALLBACK_MODELS, FREE_MODEL, FREE_MODELS };

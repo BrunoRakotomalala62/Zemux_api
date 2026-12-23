@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHandler, resetRateLimitsForTests } from "../src/app.js";
 import { getConfig, FREE_MODEL, FREE_MODELS } from "../src/config.js";
+import { HttpError } from "../src/errors.js";
 
 class FakeStore {
   constructor() { this.records = new Map(); }
@@ -142,6 +143,34 @@ test("la liste blanche autorise uniquement les deux modèles gratuits", async ()
   assert.equal(dots.json.model, "dots-studio/dots3-note-prev");
   assert.equal(dotsAlias.json.model, "dots-studio/dots3-note-prev");
   assert.equal(zenmux.calls.at(-1).model, "dots-studio/dots3-note-prev");
+});
+
+test("GLM saturé : Dots3 répond et la réponse l'indique", async () => {
+  const calls = [];
+  const zenmux = {
+    async chat({ model }) {
+      calls.push(model);
+      if (model === FREE_MODEL) throw new HttpError(429, "zenmux_rate_limited", "saturé");
+      return { answer: "Réponse de secours", model, usage: null };
+    },
+  };
+  const handler = createHandler({ config: baseConfig(), store: new FakeStore(), zenmux });
+  const response = await invoke(handler, "/api?zemux=Bonjour&uid=7");
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, [FREE_MODEL, "dots-studio/dots3-note-prev"]);
+  assert.equal(response.json.model, "dots-studio/dots3-note-prev");
+  assert.equal(response.json.requested_model, FREE_MODEL);
+  assert.equal(response.json.fallback, true);
+});
+
+test("une autre erreur ou un modèle sans secours n'est pas masqué", async () => {
+  const failing = (status, code) => ({ async chat() { throw new HttpError(status, code, "erreur"); } });
+  const call = (zenmux, model) => invoke(
+    createHandler({ config: baseConfig(), store: new FakeStore(), zenmux }),
+    `/api?zemux=Bonjour&uid=8&model=${model}`,
+  );
+  assert.equal((await call(failing(402, "zenmux_balance_required"), "free")).status, 402);
+  assert.equal((await call(failing(429, "zenmux_rate_limited"), "dots3")).status, 429);
 });
 
 test("ZEMUX_API_TOKEN protège facultativement la route", async () => {

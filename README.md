@@ -38,7 +38,7 @@ curl -G "https://YOUR_PROJECT.vercel.app/api" \
   --data-urlencode "model=dots-studio/dots3-note-prev"
 ```
 
-Sans paramètre `model`, GLM 4.6V reste le modèle par défaut. Réutilisez le même `uid` pour continuer la conversation.
+Sans paramètre `model`, GLM 4.6V reste le modèle par défaut. S'il est saturé chez ZenMux (HTTP 429), Dots3-Note répond à sa place : la réponse contient alors `"fallback": true`, `requested_model` et, dans `model`, le modèle qui a réellement répondu. Réutilisez le même `uid` pour continuer la conversation.
 
 ### Image par URL HTTPS
 

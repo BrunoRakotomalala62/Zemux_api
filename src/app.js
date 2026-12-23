@@ -1,4 +1,4 @@
-import { getConfig, FREE_MODEL, FREE_MODELS } from "./config.js";
+import { getConfig, FALLBACK_MODELS, FREE_MODEL, FREE_MODELS } from "./config.js";
 import { asHttpError, HttpError } from "./errors.js";
 import {
   applyCors,
@@ -246,7 +246,17 @@ export function createHandler(dependencies = {}) {
       const history = await store.get(uid);
       const messages = [...history.messages, { role: "user", content: prompt }];
       const client = dependencies.zenmux ?? new ZenMuxClient(config, { fetch: dependencies.fetch });
-      const completion = await client.chat({ messages, images, model });
+      // Modèle saturé (429) : on répond avec le modèle de secours, en le signalant.
+      let servedModel = model;
+      let completion;
+      try {
+        completion = await client.chat({ messages, images, model });
+      } catch (error) {
+        const fallback = FALLBACK_MODELS[model];
+        if (error.code !== "zenmux_rate_limited" || !fallback) throw error;
+        servedModel = fallback;
+        completion = await client.chat({ messages, images, model: fallback });
+      }
       const saved = await store.set(uid, [
         ...messages,
         { role: "assistant", content: completion.answer },
@@ -257,7 +267,9 @@ export function createHandler(dependencies = {}) {
         ok: true,
         request_id: id,
         uid,
-        model: completion.model || model,
+        model: completion.model || servedModel,
+        requested_model: model,
+        fallback: servedModel !== model,
         answer: completion.answer,
         usage: completion.usage,
         tokens: {
