@@ -126,7 +126,7 @@ test("une URL d'image distante est préparée sans exposer son contenu", async (
   assert.equal(response.json.image.sources[0].url, "https://images.example/photo.jpg");
 });
 
-test("la liste blanche autorise uniquement les deux modèles gratuits", async () => {
+test("la liste blanche autorise uniquement les modèles gratuits", async () => {
   const zenmux = new FakeZenMux();
   const handler = createHandler({ config: baseConfig(), store: new FakeStore(), zenmux });
   const denied = await invoke(handler, "/api?zemux=Bonjour&uid=123&model=openai%2Fgpt-5");
@@ -142,6 +142,15 @@ test("la liste blanche autorise uniquement les deux modèles gratuits", async ()
   assert.equal(dots.json.model, "dots-studio/dots3-note-prev");
   assert.equal(dotsAlias.json.model, "dots-studio/dots3-note-prev");
   assert.equal(zenmux.calls.at(-1).model, "dots-studio/dots3-note-prev");
+});
+
+test("un modèle sans vision refuse les images avant tout appel", async () => {
+  const zenmux = new FakeZenMux();
+  const handler = createHandler({ config: baseConfig(), store: new FakeStore(), zenmux });
+  const response = await invoke(handler, "/api?zemux=Bonjour&uid=9&model=glm-4.7-flash-free&image=https%3A%2F%2Fa.example%2Fb.jpg");
+  assert.equal(response.status, 400);
+  assert.equal(response.json.error.code, "model_without_vision");
+  assert.equal(zenmux.calls.length, 0);
 });
 
 test("ZEMUX_API_TOKEN protège facultativement la route", async () => {

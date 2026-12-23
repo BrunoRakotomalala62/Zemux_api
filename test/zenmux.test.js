@@ -52,7 +52,7 @@ test("le client route Dots3 et refuse tout modèle hors liste blanche", async ()
     model: dots,
     messages: [{ role: "user", content: "Bonjour" }],
   });
-  assert.deepEqual([...FREE_MODELS], [FREE_MODEL, dots]);
+  assert.ok(FREE_MODELS.includes(FREE_MODEL) && FREE_MODELS.includes(dots));
   assert.equal(sent.model, dots);
   assert.equal(result.model, dots);
   assert.equal(result.answer, "Réponse Dots");
